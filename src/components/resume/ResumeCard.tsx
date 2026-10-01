@@ -1,29 +1,18 @@
-import { IconType } from "react-icons";
-import TiltCard from "@/components/general/TiltCard";
-
 interface ResumeCardProps {
     role: string;
-    icon:IconType;
-    date?:string;
+    date: string;
     description: string;
+    current?: boolean;
 }
 
-export default function ResumeCard({role, icon:Icon, date, description}: ResumeCardProps) {
+export default function ResumeCard({role, date, description, current}: ResumeCardProps) {
     return (
-        <TiltCard maxTilt={4} className="hud-frame glass-panel flex items-start space-x-6 p-4 sm:p-8 rounded-md mx-2">
-            <div className="w-10 h-10 sm:w-14 sm:h-14 bg-linear-to-br from-[#2dd4bf] to-[#e6b94d] rounded-full grid
-            place-items-center shrink-0">
-                <Icon className="w-6 h-6 sm:w-8 sm:h-8 text-[#031b2e]" />
-            </div>
-            <div className="flex-1">
-                {date && (
-                    <p className="mb-2 px-4 py-1 sm:py-1.5 rounded-full
-                    bg-[#2dd4bf]/10 text-[#2dd4bf] border border-[#2dd4bf]/20 w-fit text-sm sm:text-lg font-bold">{date}</p>
-
-                )}
-                <p className="font-heading text-gray-200 text-xl sm:text-2xl font-semibold tracking-wide">{role}</p>
-                <p className="text-sm sm:text-base mt-3 text-gray-300 tracking-wide">{description}</p>
-            </div>
-        </TiltCard>
+        <li className="relative pl-8 pb-10 border-l border-foam/15 last:border-transparent last:pb-0">
+            <span className={`absolute -left-[6px] top-1.5 w-[11px] h-[11px] rounded-full border-2
+                ${current ? "border-brass bg-brass shadow-[0_0_14px_rgba(230,185,77,0.8)]" : "border-teal bg-abyss"}`} />
+            <p className={`text-sm font-semibold tabular-nums ${current ? "text-brass" : "text-teal"}`}>{date}</p>
+            <h3 className="font-heading mt-1 text-xl sm:text-2xl font-semibold text-foam leading-snug">{role}</h3>
+            <p className="mt-1 text-mist">{description}</p>
+        </li>
     )
 }

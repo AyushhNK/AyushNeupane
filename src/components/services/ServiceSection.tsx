@@ -1,40 +1,45 @@
+import Image from "next/image";
 import Header from "../general/Header";
-import ServiceCard from "./ServiceCard";
+
+const services = [
+    {
+        name: "Backend development",
+        icon: "/images/s4.png",
+        description: "Robust, scalable web applications and APIs built with modern technologies to bring your ideas to life.",
+    },
+    {
+        name: "Real-time systems",
+        icon: "/images/s3.png",
+        description: "Event-driven services that keep data and people in sync the moment something changes.",
+    },
+    {
+        name: "System design",
+        icon: "/images/s5.png",
+        description: "Efficient architectures that meet your business needs and stay reliable as load grows.",
+    },
+    {
+        name: "Design and creative",
+        icon: "/images/s2.png",
+        description: "Clean, visually appealing interfaces that capture your brand and resonate with your audience.",
+    },
+]
+
 export default function ServiceSection() {
     return (
-        <section id="services">
-            <Header title="What I Offer" />
-            <div className="w-[90%] sm:w-[80%] mx-auto grid grid-cols-1
-            md:grid-cols-2 xl:grid-cols-4 gap-20">
-                <div data-aos="fade-right">
-                    <ServiceCard
-                name="Design and Creative"
-                icon="/images/s2.png"
-                description="I create visually appealing designs that capture your brand's essence and resonate with your audience."
-                />
-                </div>
-                <div data-aos="fade-right" data-aos-delay="100">
-                    <ServiceCard
-                name="Backend Development"
-                icon="/images/s4.png"
-                description="I develop robust and scalable web applications using modern technologies to bring your ideas to life."
-                />
-                </div>
-                <div data-aos="fade-right" data-aos-delay="200">
-                    <ServiceCard
-                name="Real Time Systems"
-                icon="/images/s3.png"
-                description="I specialize in building real-time systems that enable seamless communication and data exchange for enhanced user experiences."
-                />
-                </div>
-                <div data-aos="fade-right" data-aos-delay="300">
-                    <ServiceCard
-                name="System Design"
-                icon="/images/s5.png"
-                description="I design efficient and scalable systems that meet your business needs, ensuring optimal performance and reliability."
-                />
-                </div>
-            </div>
+        <section id="services" className="max-w-6xl mx-auto px-6">
+            <Header title="What I offer" lede="Most of my work happens behind the interface — where requests are handled, data is kept and systems talk to each other." />
+            <ul className="grid md:grid-cols-2 border-t border-foam/10">
+                {services.map((service, index) => (
+                    <li key={service.name} className={`flex gap-5 py-8 border-b border-foam/10 md:px-6
+                        ${index % 2 === 0 ? "md:border-r md:pl-0" : "md:pr-0"}`}>
+                        <Image src={service.icon} alt="" width={48} height={48} className="shrink-0 w-12 h-12 object-contain"/>
+                        <div>
+                            <h3 className="font-heading text-2xl font-semibold text-foam">{service.name}</h3>
+                            <p className="mt-2 text-mist leading-relaxed">{service.description}</p>
+                        </div>
+                    </li>
+                ))}
+            </ul>
         </section>
     )
 }

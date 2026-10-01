@@ -1,15 +1,24 @@
 @import "tailwindcss";
 
-:root {
-  --bg-deep: #031b2e;
-  --bg-panel: #0a2e40;
-  --accent-teal: #2dd4bf;
-  --accent-gold: #e6b94d;
-  --text-primary: #eaf6f6;
+@theme {
+  --color-abyss: #031b2e;
+  --color-trench: #0a2e40;
+  --color-teal: #2dd4bf;
+  --color-brass: #e6b94d;
+  --color-foam: #eaf6f6;
+  --color-mist: #a9c6cc;
+  --font-display: var(--font-heading), sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 .font-heading {
   font-family: var(--font-heading), sans-serif;
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.02em;
 }
 
 ::selection {
@@ -17,23 +26,19 @@
   color: #ffffff;
 }
 
-/* glass surface used for cards / panels across the site */
-.glass-panel {
-  background: linear-gradient(
-    160deg,
-    rgba(230, 185, 77, 0.08),
-    rgba(45, 212, 191, 0.03)
-  );
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(45, 212, 191, 0.12);
-  transition: border-color 300ms ease, box-shadow 300ms ease,
-    transform 300ms ease;
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
-.glass-panel:hover {
-  border-color: rgba(45, 212, 191, 0.4);
-  box-shadow: 0 0 24px -6px rgba(45, 212, 191, 0.35);
+/* glass surface used for cards / panels across the site */
+.glass-panel {
+  background: rgba(3, 27, 46, 0.45);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(234, 246, 246, 0.08);
+  transition: border-color 300ms ease;
 }
 
 /* brass corner rivets, like a ship's porthole plate */
@@ -47,7 +52,7 @@
   position: absolute;
   width: 16px;
   height: 16px;
-  border: 1.5px solid var(--accent-gold);
+  border: 1.5px solid var(--color-brass);
   opacity: 0.55;
   transition: opacity 300ms ease, width 300ms ease, height 300ms ease;
   pointer-events: none;
@@ -74,21 +79,29 @@
   height: 22px;
 }
 
-/* thin flanking accent divider used under section headings */
-.accent-divider {
-  height: 1px;
-  width: 2.5rem;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--accent-teal)
-  );
+/* the one orchestrated moment: the hero surfaces on load */
+@keyframes surface {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
 }
 
-.accent-divider.reverse {
-  background: linear-gradient(
-    270deg,
-    transparent,
-    var(--accent-gold)
-  );
+.surface-in {
+  animation: surface 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .surface-in {
+    animation: none;
+  }
 }

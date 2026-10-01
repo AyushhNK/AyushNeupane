@@ -1,41 +1,44 @@
-"use client";
 import Image from "next/image";
-import AnimatedIntro from "./AnimatedIntro";
 import LinkButton from "@/components/general/LinkButton";
-import {LuArrowRight } from "react-icons/lu";
+import { LuArrowDown, LuDownload } from "react-icons/lu";
 import FishHalo from "@/components/three/FishHalo";
 
 
 export default function HeroSection() {
     return (
-        <section id="home" className="h-screen relative flex justify-center items-center
-        flex-col overflow-hidden">
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-[26rem] h-[26rem] rounded-full bg-[#e6b94d]/10 blur-[100px]"></div>
-            </div>
-
-            <div className="relative z-10 flex flex-col items-center">
-                <div className="w-37.5 h-37.5 relative" data-aos="fade-up">
-                    <FishHalo className="absolute -inset-[8rem] sm:-inset-[9rem]" />
-                    <div className="absolute inset-0 rounded-full bg-linear-to-r from-[#2dd4bf] to-[#e6b94d] blur-lg animate-pulse opacity-40"></div>
-                    <div className="absolute -inset-1.5 rounded-full border-[3px] border-[#e6b94d]/70"></div>
-                        <Image src="/images/hero-bg.jpg" alt="Background" className="relative rounded-full object-cover" fill sizes="150px" priority/>
+        <section id="home" className="min-h-svh relative flex items-center overflow-hidden pt-24 pb-16">
+            <div className="w-full max-w-6xl mx-auto px-6 grid lg:grid-cols-[1.25fr_1fr] items-center gap-16">
+                <div className="order-2 lg:order-1">
+                    <p className="surface-in text-mist text-lg" style={{ animationDelay: "100ms" }}>
+                        Hi, I’m Ayush Neupane — a backend developer in Kathmandu.
+                    </p>
+                    <h1 className="surface-in font-heading font-bold text-foam text-5xl sm:text-6xl lg:text-7xl leading-[0.98] mt-5"
+                        style={{ animationDelay: "250ms", fontVariationSettings: '"opsz" 96, "wdth" 90' }}>
+                        I build the parts of software you never see.
+                    </h1>
+                    <p className="surface-in mt-7 max-w-xl text-lg leading-relaxed text-foam/80" style={{ animationDelay: "450ms" }}>
+                        APIs, data pipelines and real-time systems in Django, Express and Kafka —
+                        built to keep working under pressure, far below the interface.
+                    </p>
+                    <div className="surface-in mt-10 flex flex-wrap gap-4" style={{ animationDelay: "600ms" }}>
+                        <LinkButton href="#projects" text="See my work" icon={LuArrowDown} />
+                        <LinkButton href="/documents/Ayush_Neupane_CV.pdf" text="Download CV" icon={LuDownload} iconPosition="left" download variant="ghost" />
+                    </div>
                 </div>
-                <h1 data-aos="fade-up" data-aos-delay="200" className="font-heading text-center text-3xl sm:text-4xl md:text-5xl lg:text-6xl
-                my-6 font-bold tracking-wide text-transparent bg-clip-text bg-linear-to-r
-                from-[#2dd4bf] to-[#e6b94d]">Hi I&apos;m a Backend Developer</h1>
-                <AnimatedIntro/>
-                <LinkButton href="#projects"
-                text="See my work"
-                icon={LuArrowRight}
-                rounded
-                aosType="fade-up"
-                aosDelay={600}
-                animate
-                />
+
+                <div className="order-1 lg:order-2 flex justify-center surface-in">
+                    <div className="w-40 h-40 sm:w-56 sm:h-56 relative">
+                        <FishHalo className="absolute -inset-[7rem] sm:-inset-[9rem]" />
+                        <div className="absolute -inset-2 rounded-full border-2 border-brass/70 shadow-[0_0_40px_-6px_rgba(230,185,77,0.6)]"></div>
+                        <Image src="/images/hero-bg.jpg" alt="Ayush Neupane" className="relative rounded-full object-cover" fill sizes="224px" priority/>
+                    </div>
+                </div>
             </div>
 
-
+            <a href="#services" className="hidden sm:flex absolute bottom-8 left-1/2 -translate-x-1/2 flex-col items-center gap-2 text-sm text-mist hover:text-teal transition-colors">
+                Scroll to dive
+                <LuArrowDown className="motion-safe:animate-bounce" />
+            </a>
         </section>
     )
 }

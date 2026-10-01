@@ -4,75 +4,70 @@ import { LuSend } from "react-icons/lu"
 
 const contactInfo=[
     {
-        icon:<FaEnvelope className="w-6 h-6"/>,
+        icon:<FaEnvelope className="w-5 h-5"/>,
         title:"Email",
         value:"neupaneayush3@gmail.com",
         link:"mailto:neupaneayush3@gmail.com",
     },
     {
-        icon:<FaPhone className="w-6 h-6"/>,
+        icon:<FaPhone className="w-5 h-5"/>,
         title:"Phone",
-        value:"(+977)9744388789",
-        link:"tel:(+977)9744388789",
+        value:"(+977) 9744388789",
+        link:"tel:+9779744388789",
     },
     {
-        icon:<FaMapMarkerAlt className="w-6 h-6"/>,
+        icon:<FaMapMarkerAlt className="w-5 h-5"/>,
         title:"Location",
         value:"Bafal, Kathmandu, Nepal",
         link:"https://maps.google.com/?q=Bafal, Kathmandu, Nepal"
     },
 ]
 export default function ContactSection() {
-    const inputStyles="px-4 py-3.5 my-4 bg-white/5 border border-white/10 focus:border-[#2dd4bf]/50 outline-none rounded-md w-full text-[#eaf6f6] placeholder-gray-400 transition-colors duration-300"
+    const inputStyles="px-4 py-3.5 bg-abyss/40 border border-foam/10 focus:border-teal/60 outline-none rounded-lg w-full text-foam placeholder:text-mist/60 transition-colors duration-300"
     return (
-        <section id="contact" className="py-16 lg:py-30">
-            <div className="w-[90%] md:w-[80%] lg:w-[70%] mx-auto grid grid-cols-1 lg:grid-cols-2
-            gap-6 lg:gap-12">
-                <div data-aos="fade-right">
-                    <h2 className={ `font-heading py-3 text-3xl md:text-4xl font-bold tracking-wide text-transparent bg-clip-text
-           bg-linear-to-r from-[#2dd4bf] to-[#e6b94d] mb-6`}>
-                        Ready to Collaborate?
+        <section id="contact" className="max-w-6xl mx-auto px-6 pt-36 pb-28">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
+                <div>
+                    <h2 className="font-heading text-4xl md:text-6xl font-bold text-foam leading-[1.02]"
+                        style={{ fontVariationSettings: '"opsz" 96, "wdth" 90' }}>
+                        You&apos;ve reached the bottom. Let&apos;s talk.
                     </h2>
-                    <p className="text-gray-400 mb-10 text-base lg:text-lg
-                    leading-relaxed">
-                        I&apos;m always open to discussing new projects, creative ideas, or opportunities to be part of your visions. Feel free to reach out through any of the platforms below, and let&apos;s create something amazing together!
+                    <p className="mt-6 text-mist text-lg leading-relaxed max-w-md">
+                        I&apos;m open to new projects, ideas and roles. Send a message, or reach me directly below.
                     </p>
-                    <div className="space-y-5 mb-12">
-                        {contactInfo.map((item, index)=>{
-                            return (
-                                <Link href={item.link} key={index} className="group flex items-center
-                                gap-4 px-2 py-3
-                                transition-colors rounded-lg hover:bg-white/5">
-                                    <div className="h-15 w-15 rounded-full bg-white/5 border border-[#2dd4bf]/15
-                                    text-[#2dd4bf] transition-transform
-                                    group-hover:scale-105 grid place-items-center">
+                    <ul className="mt-10 space-y-2">
+                        {contactInfo.map((item)=>(
+                            <li key={item.title}>
+                                <Link href={item.link} className="group flex items-center gap-4 py-2">
+                                    <span className="h-11 w-11 rounded-full border border-teal/25 text-teal grid place-items-center
+                                    transition-colors group-hover:bg-teal group-hover:text-abyss">
                                         {item.icon}
-                                    </div>
-                                    <div>
-                                       <h4 className="text-md font-medium text-white">{item.title}</h4> 
-                                       <p className="text-md text-gray-400">{item.value}</p>
-
-                                    </div>
-                                    </Link>
-                            )
-                        })}
-                    </div>
+                                    </span>
+                                    <span>
+                                        <span className="block text-sm text-mist">{item.title}</span>
+                                        <span className="block text-foam group-hover:text-teal transition-colors">{item.value}</span>
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
-                <div data-aos="zoom-in" data-aos-delay="200" >
-                    <form className="hud-frame glass-panel rounded-lg px-4 py-8">
-                        <input type="text" placeholder="Your name" className={inputStyles} required/>
-                        <input type="email" placeholder="Your email" className={inputStyles} required/>
-                        <input type="text" placeholder="Subject of your message" className={inputStyles} required/>
-                        <textarea placeholder="Message" required className={`${inputStyles} resize-none`} rows={5}/>
-                        <button className="w-full bg-linear-to-r from-[#2dd4bf] to-[#e6b94d]
-                        hover:shadow-[0_0_24px_-4px_rgba(230,185,77,0.6)] text-[#031b2e] font-semibold py-4
-                        rounded-lg transition-all flex items-center justify-center gap-2
-                        cursor-pointer disabled:cursor-not-allowed disabled:opacity-70">
-                            <LuSend size={20}/>
-                            Send Message
-                        </button>
-                    </form>
-                </div>
+                <form className="hud-frame glass-panel rounded-2xl p-6 sm:p-8 grid gap-4 self-start">
+                    <label className="sr-only" htmlFor="c-name">Your name</label>
+                    <input id="c-name" type="text" placeholder="Your name" className={inputStyles} required/>
+                    <label className="sr-only" htmlFor="c-email">Your email</label>
+                    <input id="c-email" type="email" placeholder="Your email" className={inputStyles} required/>
+                    <label className="sr-only" htmlFor="c-subject">Subject</label>
+                    <input id="c-subject" type="text" placeholder="Subject" className={inputStyles} required/>
+                    <label className="sr-only" htmlFor="c-message">Message</label>
+                    <textarea id="c-message" placeholder="Message" required className={`${inputStyles} resize-none`} rows={5}/>
+                    <button className="mt-2 w-full bg-brass hover:bg-[#f0c962] text-abyss font-semibold py-4
+                        rounded-full transition-colors flex items-center justify-center gap-2 cursor-pointer
+                        shadow-[0_8px_30px_-12px_rgba(230,185,77,0.8)]">
+                        <LuSend size={18}/>
+                        Send message
+                    </button>
+                </form>
             </div>
         </section>
     )

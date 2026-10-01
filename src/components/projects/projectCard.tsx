@@ -9,18 +9,20 @@ interface ProjectCardProps {
 
 export default function ProjectCard({ title, description, imagePath }: ProjectCardProps){
         return (
-            <TiltCard className="hud-frame glass-panel rounded-xl p-4 h-full">
-                <div className="overflow-hidden rounded-lg">
+            <TiltCard maxTilt={4} className="group hud-frame glass-panel hover:border-teal/30 rounded-2xl p-3 h-full">
+                <div className="overflow-hidden rounded-xl aspect-[4/3]">
                     <Image
                     src={imagePath}
-                    alt="project-image"
+                    alt={title}
                     width={800}
                     height={600}
-                    className="rounded-lg transition-transform duration-500 hover:scale-105"
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                 </div>
-                <p className="font-heading my-4 text-xl sm:text-2xl font-semibold text-[#eaf6f6]">{title}</p>
-                <p className="font-medium text-gray-300">{description}</p>
+                <div className="px-3 pt-5 pb-4">
+                    <h3 className="font-heading text-2xl font-semibold text-foam">{title}</h3>
+                    <p className="mt-2 text-mist leading-relaxed">{description}</p>
+                </div>
             </TiltCard>
         )
 }

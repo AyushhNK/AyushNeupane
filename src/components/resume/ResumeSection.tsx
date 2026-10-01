@@ -1,42 +1,37 @@
-import { LuGraduationCap } from "react-icons/lu";
 import Header from "../general/Header";
 import ResumeCard from "./ResumeCard";
-import { SiDjango } from "react-icons/si";
 
 export default function ResumeSection() {
     return (
-        <section id="section" className="my-12">
-            <div className="w-[90%] sm:w-[70%] mx-auto grid grid-cols-1 xl:grid-cols-2">
-                <div data-aos="zoom-out">
-                    <Header title="My Education" as="h2" />
-                    <div className="space-y-6">
-                        <ResumeCard 
-                        icon={LuGraduationCap}
-                        role="Bachelor of Science in Computer Science And Information Technology"
-                        description="Bhaktapur Multiple Campus, Tribhuvan University, Nepal." 
-                        date="2020 - 2025"/>
-                        <ResumeCard 
-                        icon={LuGraduationCap}
-                        role="+2 in Science"
-                        description="Greenfield National Higher Secondary School, Nepal." 
-                        date="2018 - 2020"/>
-                        <ResumeCard 
-                        icon={LuGraduationCap}
-                        role="Secondary Evaluation Examination"
-                        description="Greenfield National Higher Secondary School, Nepal." 
-                        date=" - 2018"/>
-                    </div>
-                </div>
-                <div data-aos="zoom-in" data-aos-delay="200">
-                    <Header title="My Work Experience" as="h2" />
-                    <div className="space-y-6">
-                        <ResumeCard 
-                        icon={SiDjango}
+        <section id="resume" className="max-w-6xl mx-auto px-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-16">
+                <div>
+                    <Header title="Experience" />
+                    <ol>
+                        <ResumeCard
                         role="Junior Backend Developer"
-                        description="Factdigi pvt ltd, Nepal." 
-                        date="sep 2024 - present"
+                        description="Factdigi Pvt. Ltd., Nepal"
+                        date="Sep 2024 – present"
+                        current
                         />
-                    </div>
+                    </ol>
+                </div>
+                <div>
+                    <Header title="Education" />
+                    <ol>
+                        <ResumeCard
+                        role="BSc in Computer Science and Information Technology"
+                        description="Bhaktapur Multiple Campus, Tribhuvan University, Nepal"
+                        date="2020 – 2025"/>
+                        <ResumeCard
+                        role="+2 in Science"
+                        description="Greenfield National Higher Secondary School, Nepal"
+                        date="2018 – 2020"/>
+                        <ResumeCard
+                        role="Secondary Education Examination"
+                        description="Greenfield National Higher Secondary School, Nepal"
+                        date="2018"/>
+                    </ol>
                 </div>
             </div>
         </section>
