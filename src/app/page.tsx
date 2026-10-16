@@ -4,6 +4,7 @@ import ResumeSection from "@/components/resume/ResumeSection";
 import ProjectSection from "@/components/projects/ProjectSection";
 import SkillSection from "@/components/skills/SkillSection";
 import ContactSection from "@/components/contacts/ContactSection";
+import GameSection from "@/components/game/GameSection";
 
 export default function Home() {
   return (
@@ -13,6 +14,7 @@ export default function Home() {
       <ResumeSection />
       <ProjectSection />
       <SkillSection />
+      <GameSection />
       <ContactSection />
     </main>
   )

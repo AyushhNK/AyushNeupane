@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { CV_PATH, navLinks } from "./Navbar"
 import LinkButton from "../LinkButton";
 import { LuDownload } from "react-icons/lu";
@@ -18,8 +17,8 @@ export default function MobileNav({navOpen, onNavigate}:MobileNavProps) {
                 <ul className="space-y-2">
                     {navLinks.map((link) => (
                         <li key={link.url}>
-                            <Link href={link.url} onClick={onNavigate} className="block py-3 font-heading text-3xl font-semibold
-                            text-foam hover:text-teal transition-colors duration-300">{link.label}</Link>
+                            <a href={link.url} onClick={onNavigate} className="block py-3 font-heading text-3xl font-semibold
+                            text-foam hover:text-teal transition-colors duration-300">{link.label}</a>
                         </li>
                     ))}
                 </ul>

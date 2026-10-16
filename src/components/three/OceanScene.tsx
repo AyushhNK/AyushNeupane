@@ -116,50 +116,6 @@ function createOctopusParts() {
   return { headGeo };
 }
 
-const LEVIATHAN_HEAD_X = 7.5;
-const LEVIATHAN_TAIL_X = -7.5;
-const LEVIATHAN_DEPTH = 0.5;
-const LEVIATHAN_DECOR_Z = LEVIATHAN_DEPTH + 0.06;
-
-// the serpent's outline, head to tail along the back and tail to head along
-// the belly: a broad viper skull, a pinched neck, a long muscular body and a
-// whip-thin tail
-const LEVIATHAN_BACK: [number, number][] = [
-  [7.5, -0.02], [7.3, 0.2], [6.85, 0.38], [6.25, 0.5], [5.75, 0.42],
-  [5.3, 0.3], [4.4, 0.38], [3, 0.45], [1, 0.47], [-1.5, 0.42],
-  [-4, 0.3], [-6, 0.14], [-7.5, 0],
-];
-const LEVIATHAN_BELLY: [number, number][] = [
-  [-6, -0.14], [-4, -0.3], [-1.5, -0.42], [1, -0.47], [3, -0.45],
-  [4.4, -0.38], [5.3, -0.3], [5.85, -0.42], [6.45, -0.47], [7.0, -0.32],
-  [7.4, -0.12],
-];
-
-// a big lateral S-wave travelling down the body; the head stays steady and
-// locked on, which is what makes a snake look like it is stalking you
-function leviathanWave(x: number, time: number) {
-  const t = THREE.MathUtils.clamp((LEVIATHAN_HEAD_X - 0.6 - x) / (LEVIATHAN_HEAD_X - LEVIATHAN_TAIL_X), 0, 1);
-  return Math.sin(x * 0.85 - time * 1.5) * 1.05 * t ** 0.7;
-}
-
-function leviathanHalfWidth(x: number) {
-  for (let i = 0; i < LEVIATHAN_BACK.length - 1; i++) {
-    const [x0, y0] = LEVIATHAN_BACK[i];
-    const [x1, y1] = LEVIATHAN_BACK[i + 1];
-    if (x <= x0 && x >= x1) return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
-  }
-  return 0;
-}
-
-function createLeviathanShape(): THREE.Shape {
-  const s = new THREE.Shape();
-  const [first, ...back] = LEVIATHAN_BACK;
-  s.moveTo(first[0], first[1]);
-  s.splineThru(back.map(([x, y]) => new THREE.Vector2(x, y)));
-  s.splineThru([...LEVIATHAN_BELLY, first].map(([x, y]) => new THREE.Vector2(x, y)));
-  return s;
-}
-
 function createGlowTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 128;
@@ -581,27 +537,60 @@ export default function OceanScene() {
     // ---------------- jellyfish, mid-depth drifters ----------------
     const jellyBellGeo = new THREE.SphereGeometry(
       0.5,
-      14,
-      10,
+      40,
+      18,
       0,
       Math.PI * 2,
       0,
-      Math.PI / 1.7
+      Math.PI / 1.85
     );
+    // scalloped rim: nudge the lowest ring in and out so the bell edge ruffles
+    {
+      const pos = jellyBellGeo.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const rimness = smoothstep(0.1, -0.03, y);
+        if (rimness <= 0) continue;
+        const ang = Math.atan2(pos.getZ(i), pos.getX(i));
+        const k = 1 + Math.sin(ang * 16) * 0.05 * rimness;
+        pos.setXYZ(i, pos.getX(i) * k, y, pos.getZ(i) * k);
+      }
+      jellyBellGeo.computeVertexNormals();
+    }
+    const jellyInnerGeo = new THREE.SphereGeometry(0.28, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2);
     const jellyTentacleMat = new THREE.LineBasicMaterial({
-      color: "#eaf6f6",
+      vertexColors: true,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.6,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const jellyArmMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.75,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
     const jellyPalette = [
-      new THREE.Color("#f3d9e6"),
-      new THREE.Color("#cdeaf0"),
+      new THREE.Color("#f7c6e0"),
+      new THREE.Color("#9fe8f2"),
+      new THREE.Color("#c9b6ff"),
       new THREE.Color("#e6b94d"),
     ];
+    interface JellyStrand {
+      line: THREE.Line;
+      rx: number;
+      rz: number;
+      segs: number;
+      len: number;
+      amp: number;
+    }
     interface Jelly {
       group: THREE.Group;
       bell: THREE.Mesh;
-      tentacles: { line: THREE.Line; base: Float32Array; segs: number }[];
+      inner: THREE.Mesh;
+      strands: JellyStrand[];
       phase: number;
       baseX: number;
       baseY: number;
@@ -612,29 +601,54 @@ export default function OceanScene() {
     // translucent bell: radial canals running down to a brighter frilled rim
     const jellyBellTex = paintTexture(256, 128, (ctx, w, h) => {
       ctx.fillStyle = verticalGradient(ctx, h, [
-        [0, "rgba(255,255,255,0.55)"],
-        [0.7, "rgba(255,255,255,0.25)"],
-        [1, "rgba(255,255,255,0.9)"],
+        [0, "rgba(255,255,255,0.35)"],
+        [0.6, "rgba(255,255,255,0.18)"],
+        [0.9, "rgba(255,255,255,0.6)"],
+        [1, "rgba(255,255,255,1)"],
       ]);
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(255,255,255,0.8)";
-      ctx.lineWidth = 1.5;
-      for (let x = 0; x < w; x += w / 16) {
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 1.2;
+      for (let x = 0; x < w; x += w / 24) {
         ctx.beginPath();
-        ctx.moveTo(x, 0);
+        ctx.moveTo(x, h * 0.15);
         ctx.lineTo(x, h);
         ctx.stroke();
       }
       // four horseshoe gonads, the moon jelly's signature
-      ctx.strokeStyle = "rgba(255,190,220,0.9)";
-      ctx.lineWidth = 6;
+      ctx.strokeStyle = "rgba(255,200,230,0.95)";
+      ctx.lineWidth = 7;
       for (let k = 0; k < 4; k++) {
         ctx.beginPath();
-        ctx.arc((k + 0.5) * (w / 4), h * 0.3, w / 14, 0, Math.PI);
+        ctx.arc((k + 0.5) * (w / 4), h * 0.28, w / 14, 0, Math.PI);
         ctx.stroke();
       }
     });
     disposables.push(jellyBellTex);
+
+    // a strand of points fading from bright at the bell to clear at the tip
+    const makeStrand = (
+      color: THREE.Color,
+      mat: THREE.LineBasicMaterial,
+      rx: number,
+      rz: number,
+      segs: number,
+      len: number,
+      amp: number
+    ): JellyStrand => {
+      const positions = new Float32Array(segs * 3);
+      const colors = new Float32Array(segs * 4);
+      for (let s = 0; s < segs; s++) {
+        positions.set([rx, -0.02 - (s / (segs - 1)) * len, rz], s * 3);
+        const a = Math.pow(1 - s / segs, 1.4);
+        colors.set([color.r, color.g, color.b, a], s * 4);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute("color", new THREE.BufferAttribute(colors, 4));
+      return { line: new THREE.Line(geo, mat), rx, rz, segs, len, amp };
+    };
+
     const jellyCount = 11;
     for (let i = 0; i < jellyCount; i++) {
       const color = jellyPalette[i % jellyPalette.length];
@@ -642,31 +656,70 @@ export default function OceanScene() {
         map: jellyBellTex,
         color,
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.5,
         side: THREE.DoubleSide,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const innerMat = new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const haloMat = new THREE.SpriteMaterial({
+        map: glowTexture,
+        color,
+        transparent: true,
+        opacity: 0.4,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
       });
       const group = new THREE.Group();
       const bell = new THREE.Mesh(jellyBellGeo, bellMat);
       bell.rotation.x = Math.PI;
+      bell.position.y = 0.3;
       group.add(bell);
+      const inner = new THREE.Mesh(jellyInnerGeo, innerMat);
+      inner.rotation.x = Math.PI;
+      inner.position.y = 0.26;
+      group.add(inner);
+      const halo = new THREE.Sprite(haloMat);
+      halo.position.y = 0.15;
+      halo.scale.setScalar(2.4);
+      group.add(halo);
 
-      const tentacles: Jelly["tentacles"] = [];
-      const tentacleCount = 6;
-      const segs = 6;
+      const strands: JellyStrand[] = [];
+      const tentacleCount = 14;
       for (let t = 0; t < tentacleCount; t++) {
         const angle = (t / tentacleCount) * Math.PI * 2;
-        const rx = Math.cos(angle) * 0.32;
-        const rz = Math.sin(angle) * 0.32;
-        const positions = new Float32Array(segs * 3);
-        for (let s = 0; s < segs; s++) {
-          positions.set([rx, -0.05 - s * 0.13, rz], s * 3);
-        }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-        const line = new THREE.Line(geo, jellyTentacleMat);
-        group.add(line);
-        tentacles.push({ line, base: positions.slice(), segs });
+        const s = makeStrand(
+          color,
+          jellyTentacleMat,
+          Math.cos(angle) * 0.46,
+          Math.sin(angle) * 0.46,
+          18,
+          1.8 + Math.random() * 1.2,
+          0.18
+        );
+        group.add(s.line);
+        strands.push(s);
+      }
+      // frilly oral arms hanging from the centre, shorter and wavier
+      for (let t = 0; t < 4; t++) {
+        const angle = (t / 4) * Math.PI * 2 + 0.4;
+        const s = makeStrand(
+          new THREE.Color().copy(color).lerp(foam, 0.5),
+          jellyArmMat,
+          Math.cos(angle) * 0.08,
+          Math.sin(angle) * 0.08,
+          16,
+          1.1 + Math.random() * 0.4,
+          0.12
+        );
+        group.add(s.line);
+        strands.push(s);
       }
 
       const depth = -3 - Math.random() * 9;
@@ -679,11 +732,16 @@ export default function OceanScene() {
       jellyList.push({
         group,
         bell,
-        tentacles,
+        inner,
+        strands,
         phase: Math.random() * Math.PI * 2,
         baseX,
         baseY,
-        fades: [{ material: bellMat, base: 0.35 }],
+        fades: [
+          { material: bellMat, base: 0.5 },
+          { material: innerMat, base: 0.35 },
+          { material: haloMat, base: 0.4 },
+        ],
       });
     }
     world.add(jellyGroup);
@@ -1744,313 +1802,224 @@ export default function OceanScene() {
       });
     }
 
-    // ---------------- the leviathan: a giant abyssal serpent ----------------
-    // modelled on the real oarfish: a long silvery ribbon of a body, a crimson
-    // dorsal fin running its whole length, a plumed crest, trailing pelvic
-    // filaments and rows of bioluminescent photophores. It's a real extruded
-    // solid lit by its own cold light, so the scales catch highlights.
-    const leviathanGeo = fitUVs(
-      new THREE.ExtrudeGeometry(createLeviathanShape(), {
-        depth: LEVIATHAN_DEPTH,
-        bevelEnabled: true,
-        bevelThickness: 0.05,
-        bevelSize: 0.04,
-        bevelSegments: 3,
-        curveSegments: 64,
-      })
-    );
-    const leviathanBasePositions = (
-      leviathanGeo.getAttribute("position") as THREE.BufferAttribute
-    ).array.slice() as Float32Array;
-
-    const leviathanSkinTex = paintTexture(2048, 128, (ctx, w, h) => {
+    // ---------------- the kraken: a giant squid of the abyss ----------------
+    // a lit, solid mantle mottled with chromatophores and studded with light
+    // organs, one huge amber eye that follows the cursor, eight writhing arms
+    // and two long hunting tentacles ending in clubs. It swims by jet pulses:
+    // the mantle squeezes, the arms snap shut, then flare open as it glides.
+    const KRAKEN_ARM_SEGS = 60;
+    const krakenSkinTex = paintTexture(512, 256, (ctx, w, h) => {
       ctx.fillStyle = verticalGradient(ctx, h, [
-        [0, "#05090b"],
-        [0.3, "#122224"],
-        [0.62, "#2a4442"],
-        [0.74, "#55604f"],
-        [0.78, "#a3a487"],
-        [1, "#7d7e66"],
+        [0, "#5a0f2a"],
+        [0.5, "#3a0a24"],
+        [1, "#16041a"],
       ]);
       ctx.fillRect(0, 0, w, h);
-      // a chain of dark diamonds down the back, like a viper
-      for (let x = w * 0.04; x < w * 0.86; x += 46) {
-        ctx.fillStyle = "rgba(2,5,6,0.75)";
+      // chromatophores: overlapping dark and rusty speckles
+      for (let i = 0; i < 900; i++) {
+        const r = 1 + Math.random() * 5;
+        ctx.fillStyle =
+          Math.random() < 0.6
+            ? `rgba(20,0,12,${0.25 + Math.random() * 0.4})`
+            : `rgba(190,60,70,${0.15 + Math.random() * 0.3})`;
         ctx.beginPath();
-        ctx.moveTo(x, h * 0.08);
-        ctx.lineTo(x + 20, h * 0.36);
-        ctx.lineTo(x, h * 0.62);
-        ctx.lineTo(x - 20, h * 0.36);
+        ctx.arc(Math.random() * w, Math.random() * h, r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "rgba(150,170,140,0.35)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
       }
-      // overlapping keeled scales
-      for (let y = 0, row = 0; y < h * 0.76; y += 7, row++) {
-        for (let x = (row % 2) * 5; x < w; x += 10) {
-          ctx.strokeStyle = "rgba(0,0,0,0.3)";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(x, y, 5.5, Math.PI * 0.15, Math.PI * 0.85);
-          ctx.stroke();
-          ctx.strokeStyle = "rgba(190,220,210,0.08)";
-          ctx.beginPath();
-          ctx.moveTo(x - 2, y + 2);
-          ctx.lineTo(x + 2, y + 2);
-          ctx.stroke();
-        }
-      }
-      // broad pale belly plates
-      ctx.strokeStyle = "rgba(30,32,22,0.6)";
+      // faint ridges running down the mantle
+      ctx.strokeStyle = "rgba(255,140,160,0.08)";
       ctx.lineWidth = 2;
-      for (let x = 0; x < w; x += 12) {
+      for (let x = 0; x < w; x += w / 20) {
         ctx.beginPath();
-        ctx.moveTo(x, h * 0.78);
-        ctx.quadraticCurveTo(x + 4, h * 0.9, x, h);
-        ctx.stroke();
-      }
-      // heavy armoured plates over the skull and a jaw line
-      const head = ctx.createLinearGradient(w * 0.84, 0, w, 0);
-      head.addColorStop(0, "rgba(3,6,8,0)");
-      head.addColorStop(1, "rgba(3,6,8,0.5)");
-      ctx.fillStyle = head;
-      ctx.fillRect(w * 0.84, 0, w * 0.16, h);
-      ctx.strokeStyle = "rgba(120,140,125,0.35)";
-      ctx.lineWidth = 2;
-      for (let k = 0; k < 14; k++) {
-        const x = w * (0.89 + Math.random() * 0.1);
-        const y = h * (0.08 + Math.random() * 0.45);
-        ctx.strokeRect(x, y, 10 + Math.random() * 10, 6 + Math.random() * 6);
-      }
-      // old scars
-      ctx.strokeStyle = "rgba(170,180,165,0.3)";
-      ctx.lineWidth = 1.5;
-      for (let k = 0; k < 10; k++) {
-        const x = Math.random() * w * 0.8;
-        const y = h * (0.2 + Math.random() * 0.4);
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + 30 + Math.random() * 40, y + (Math.random() - 0.5) * 14);
-        ctx.stroke();
-      }
-      const tail = ctx.createLinearGradient(0, 0, w * 0.1, 0);
-      tail.addColorStop(0, "rgba(0,3,8,0.85)");
-      tail.addColorStop(1, "rgba(0,3,8,0)");
-      ctx.fillStyle = tail;
-      ctx.fillRect(0, 0, w * 0.1, h);
-    });
-    // photophores: two rows of light organs along the flank and belly
-    const leviathanGlowTex = paintTexture(2048, 128, (ctx, w, h) => {
-      ctx.fillStyle = "#000";
-      ctx.fillRect(0, 0, w, h);
-      const dot = (x: number, y: number, r: number) => {
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
-        g.addColorStop(0, "rgba(200,255,255,1)");
-        g.addColorStop(0.35, "rgba(90,220,255,0.85)");
-        g.addColorStop(1, "rgba(40,140,255,0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
-      };
-      for (let x = w * 0.08; x < w * 0.86; x += 30) dot(x, h * 0.66, 2.2);
-    });
-    disposables.push(leviathanSkinTex, leviathanGlowTex);
-
-    const leviathanMat = new THREE.MeshStandardMaterial({
-      map: leviathanSkinTex,
-      emissiveMap: leviathanGlowTex,
-      emissive: "#ffffff",
-      emissiveIntensity: 1,
-      roughness: 0.38,
-      metalness: 0.25,
-      transparent: true,
-      opacity: 0.98,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      fog: false,
-    });
-    const leviathanRoot = new THREE.Group();
-    leviathanRoot.add(new THREE.Mesh(leviathanGeo, leviathanMat));
-
-    // lit by a cold blue key light of its own plus a dim ambient fill, so the
-    // silvery flank reads in the abyss without ever going flat black
-    const leviathanFill = new THREE.HemisphereLight("#3a7a8c", "#020204", 0.9);
-    leviathanRoot.add(leviathanFill);
-    const leviathanLight = new THREE.PointLight("#8fdcff", 7, 30, 1);
-    leviathanLight.position.set(1.5, 1.2, 2.6);
-    leviathanRoot.add(leviathanLight);
-    const leviathanRim = new THREE.PointLight("#c9f2ff", 3.5, 24, 1);
-    leviathanRim.position.set(-2.5, 1.8, 2);
-    leviathanRoot.add(leviathanRim);
-
-    const leviathanGlowMat = new THREE.SpriteMaterial({
-      map: glowTexture,
-      color: new THREE.Color("#4fc8ff"),
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      fog: false,
-    });
-    disposables.push(leviathanGlowMat);
-    const leviathanGlow = new THREE.Sprite(leviathanGlowMat);
-    leviathanGlow.scale.set(12, 3.5, 1);
-    leviathanGlow.position.set(0.5, 0, -0.2);
-    leviathanRoot.add(leviathanGlow);
-
-    // everything stuck to the body follows its wave from a fixed point
-    const leviathanDecor: { mesh: THREE.Object3D; baseX: number; baseY: number }[] = [];
-    const stick = (mesh: THREE.Object3D, x: number, y: number, z = LEVIATHAN_DECOR_Z) => {
-      mesh.position.set(x, y, z);
-      leviathanRoot.add(mesh);
-      leviathanDecor.push({ mesh, baseX: x, baseY: y });
-      return mesh;
-    };
-    const levBasic = (params: THREE.MeshBasicMaterialParameters) => {
-      const m = new THREE.MeshBasicMaterial({
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        fog: false,
-        ...params,
-      });
-      disposables.push(m);
-      return m;
-    };
-
-    // a burning amber eye with a vertical slit pupil under a heavy brow
-    const levEyeX = 6.55;
-    const levEyeY = 0.22;
-    const levIrisGeo = new THREE.CircleGeometry(0.11, 24);
-    const levPupilGeo = new THREE.CircleGeometry(0.1, 16);
-    const levGlintGeo = new THREE.CircleGeometry(0.02, 10);
-    const levBrowShape = new THREE.Shape();
-    levBrowShape.moveTo(0.22, -0.02);
-    levBrowShape.quadraticCurveTo(0, 0.1, -0.3, 0.12);
-    levBrowShape.quadraticCurveTo(-0.05, 0.02, 0.22, -0.06);
-    const levBrowGeo = new THREE.ShapeGeometry(levBrowShape, 8);
-    disposables.push(levIrisGeo, levPupilGeo, levGlintGeo, levBrowGeo);
-    const levIrisMat = levBasic({ color: "#ffb22e" });
-    const levPupilMat = levBasic({ color: "#020100" });
-    const levGlintMat = levBasic({ color: "#fff6dc" });
-    const levBrowMat = levBasic({ color: "#040708" });
-    stick(new THREE.Mesh(levIrisGeo, levIrisMat), levEyeX, levEyeY);
-    const slit = stick(new THREE.Mesh(levPupilGeo, levPupilMat), levEyeX, levEyeY, LEVIATHAN_DECOR_Z + 0.002);
-    slit.scale.set(0.22, 0.95, 1);
-    stick(new THREE.Mesh(levGlintGeo, levGlintMat), levEyeX + 0.04, levEyeY + 0.05, LEVIATHAN_DECOR_Z + 0.004);
-    stick(new THREE.Mesh(levBrowGeo, levBrowMat), levEyeX, levEyeY + 0.12, LEVIATHAN_DECOR_Z + 0.005);
-    const eyeshineMat = new THREE.SpriteMaterial({
-      map: glowTexture,
-      color: "#ff8a1e",
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      fog: false,
-    });
-    disposables.push(eyeshineMat);
-    stick(new THREE.Sprite(eyeshineMat), levEyeX, levEyeY, LEVIATHAN_DECOR_Z + 0.006).scale.setScalar(0.7);
-
-    // a gaping mouth, dark red inside, lined with hooked teeth and two long fangs
-    const levMouthShape = new THREE.Shape();
-    levMouthShape.moveTo(0, 0);
-    levMouthShape.quadraticCurveTo(-0.5, -0.02, -1.25, -0.1);
-    levMouthShape.quadraticCurveTo(-0.6, -0.16, 0, -0.2);
-    const levMouthGeo = new THREE.ShapeGeometry(levMouthShape, 10);
-    const levToothShape = new THREE.Shape();
-    levToothShape.moveTo(-0.016, 0);
-    levToothShape.quadraticCurveTo(0.004, -0.04, -0.008, -0.075);
-    levToothShape.lineTo(0.016, 0);
-    const levToothGeo = new THREE.ShapeGeometry(levToothShape, 4);
-    const levFangShape = new THREE.Shape();
-    levFangShape.moveTo(-0.035, 0);
-    levFangShape.quadraticCurveTo(0.01, -0.16, -0.04, -0.3);
-    levFangShape.quadraticCurveTo(0.03, -0.15, 0.035, 0);
-    const levFangGeo = new THREE.ShapeGeometry(levFangShape, 6);
-    disposables.push(levMouthGeo, levToothGeo, levFangGeo);
-    const levMouthMat = levBasic({ color: "#2a0306" });
-    const levToothMat = levBasic({ color: "#ece4cc" });
-    stick(new THREE.Mesh(levMouthGeo, levMouthMat), LEVIATHAN_HEAD_X - 0.06, -0.04, LEVIATHAN_DECOR_Z + 0.001);
-    for (let k = 0; k < 12; k++) {
-      const x = LEVIATHAN_HEAD_X - 0.25 - k * 0.085;
-      stick(new THREE.Mesh(levToothGeo, levToothMat), x, -0.045 - k * 0.0045, LEVIATHAN_DECOR_Z + 0.002);
-      const lower = stick(new THREE.Mesh(levToothGeo, levToothMat), x - 0.04, -0.235 + k * 0.006, LEVIATHAN_DECOR_Z + 0.002);
-      lower.rotation.z = Math.PI;
-    }
-    stick(new THREE.Mesh(levFangGeo, levToothMat), LEVIATHAN_HEAD_X - 0.3, -0.03, LEVIATHAN_DECOR_Z + 0.003);
-    const lowerFang = stick(new THREE.Mesh(levFangGeo, levToothMat), LEVIATHAN_HEAD_X - 0.5, -0.25, LEVIATHAN_DECOR_Z + 0.003);
-    lowerFang.rotation.z = Math.PI;
-    lowerFang.scale.setScalar(0.7);
-
-    // the crimson dorsal fin: one translucent ribbon of fin rays from the
-    // nape to the tail, rippling as the body undulates
-    const finCols = 120;
-    const finStartX = 5.9;
-    const finEndX = LEVIATHAN_TAIL_X + 0.4;
-    const finPositions = new Float32Array(finCols * 2 * 3);
-    const finUVs = new Float32Array(finCols * 2 * 2);
-    const finIndex: number[] = [];
-    for (let c = 0; c < finCols; c++) {
-      const t = c / (finCols - 1);
-      const x = finStartX + (finEndX - finStartX) * t;
-      const bottom = leviathanHalfWidth(x) * 0.9;
-      // a saw-toothed crest: tall backswept spines with a membrane between
-      const spine = 1 - (c % 8) / 8;
-      const envelope = 0.12 + 0.36 * Math.sin(Math.PI * Math.min(1, (1 - t) * 1.1)) ** 0.5;
-      const height = envelope * (0.45 + 0.55 * spine ** 1.6);
-      finPositions.set([x, bottom, 0, x, bottom + height, 0], c * 6);
-      finUVs.set([t, 0, t, 1], c * 4);
-      if (c < finCols - 1) {
-        const a = c * 2;
-        finIndex.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
-      }
-    }
-    const finGeo = new THREE.BufferGeometry();
-    finGeo.setAttribute("position", new THREE.BufferAttribute(finPositions, 3));
-    finGeo.setAttribute("uv", new THREE.BufferAttribute(finUVs, 2));
-    finGeo.setIndex(finIndex);
-    finGeo.computeVertexNormals();
-    const finBasePositions = finPositions.slice();
-    const finTex = paintTexture(1024, 64, (ctx, w, h) => {
-      ctx.fillStyle = verticalGradient(ctx, h, [
-        [0, "rgba(200,40,40,0.75)"],
-        [0.5, "rgba(110,12,20,0.9)"],
-        [1, "rgba(20,6,8,1)"],
-      ]);
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(255,190,190,0.55)";
-      ctx.lineWidth = 1.2;
-      for (let x = 0; x < w; x += 6) {
-        ctx.beginPath();
-        ctx.moveTo(x, h);
-        ctx.lineTo(x - 3, 0);
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
         ctx.stroke();
       }
     });
-    disposables.push(finGeo, finTex);
-    const finMat = new THREE.MeshStandardMaterial({
-      map: finTex,
-      emissive: "#3a0408",
+    disposables.push(krakenSkinTex);
+
+    const krakenMat = new THREE.MeshStandardMaterial({
+      map: krakenSkinTex,
+      emissive: "#3a0820",
       emissiveIntensity: 0.6,
+      roughness: 0.45,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0,
+      fog: false,
+    });
+    const krakenRoot = new THREE.Group();
+    const krakenBody = new THREE.Group();
+    krakenRoot.add(krakenBody);
+
+    // mantle: a torpedo of revolution, its axis laid along -x
+    const mantleProfile = [
+      [0.02, 0], [0.62, 0.05], [0.8, 0.7], [0.78, 2], [0.62, 3.4],
+      [0.38, 4.5], [0.12, 5.3], [0.0, 5.5],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const krakenMantleGeo = new THREE.LatheGeometry(mantleProfile, 40);
+    krakenMantleGeo.rotateZ(Math.PI / 2);
+    const mantle = new THREE.Mesh(krakenMantleGeo, krakenMat);
+    krakenBody.add(mantle);
+
+    const krakenHeadGeo = new THREE.SphereGeometry(0.62, 32, 20);
+    const head = new THREE.Mesh(krakenHeadGeo, krakenMat);
+    head.scale.set(1.15, 0.85, 0.95);
+    head.position.x = 0.45;
+    krakenBody.add(head);
+
+    // horizontal diamond fins at the mantle tip, flapped by vertex bending
+    const finShape = new THREE.Shape();
+    finShape.moveTo(-3.7, 0);
+    finShape.quadraticCurveTo(-4.4, 1.5, -5.0, 1.3);
+    finShape.quadraticCurveTo(-5.3, 0.6, -5.6, 0);
+    finShape.quadraticCurveTo(-5.3, -0.6, -5.0, -1.3);
+    finShape.quadraticCurveTo(-4.4, -1.5, -3.7, 0);
+    const krakenFinGeo = fitUVs(new THREE.ShapeGeometry(finShape, 16));
+    krakenFinGeo.rotateX(Math.PI / 2);
+    const krakenFinBase = (krakenFinGeo.getAttribute("position") as THREE.BufferAttribute).array.slice() as Float32Array;
+    const krakenFinMat = new THREE.MeshStandardMaterial({
+      map: krakenSkinTex,
+      emissive: "#5a1030",
+      emissiveIntensity: 0.5,
       roughness: 0.6,
       transparent: true,
       opacity: 0,
       side: THREE.DoubleSide,
+      fog: false,
+    });
+    krakenBody.add(new THREE.Mesh(krakenFinGeo, krakenFinMat));
+
+    // photophores scattered over the mantle
+    const photoCount = 70;
+    const photoPositions = new Float32Array(photoCount * 3);
+    for (let i = 0; i < photoCount; i++) {
+      const along = 0.3 + Math.random() * 4.4;
+      const prof = mantleProfile.findIndex((v) => v.y > along);
+      const a = mantleProfile[prof - 1];
+      const b = mantleProfile[prof];
+      const r = THREE.MathUtils.lerp(a.x, b.x, (along - a.y) / (b.y - a.y)) * 1.04;
+      const th = Math.random() * Math.PI * 2;
+      photoPositions.set([-along, Math.cos(th) * r, Math.sin(th) * r], i * 3);
+    }
+    const krakenPhotoGeo = new THREE.BufferGeometry();
+    krakenPhotoGeo.setAttribute("position", new THREE.BufferAttribute(photoPositions, 3));
+    const krakenPhotoMat = new THREE.PointsMaterial({
+      map: glowTexture,
+      color: "#6fe9ff",
+      size: 0.45,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: false,
     });
-    disposables.push(finMat);
-    const finMesh = new THREE.Mesh(finGeo, finMat);
-    finMesh.position.z = LEVIATHAN_DEPTH / 2;
-    leviathanRoot.add(finMesh);
+    mantle.add(new THREE.Points(krakenPhotoGeo, krakenPhotoMat));
 
-    leviathanRoot.position.set(0, -2.6, -17);
-    leviathanRoot.scale.setScalar(2.6);
-    world.add(leviathanRoot);
+    // the eye: a glowing amber globe, a dark pupil that tracks the cursor
+    const krakenEyeGeo = new THREE.SphereGeometry(0.26, 24, 16);
+    const krakenEyeMat = new THREE.MeshBasicMaterial({ color: "#ffb347", transparent: true, opacity: 0, fog: false });
+    const eye = new THREE.Mesh(krakenEyeGeo, krakenEyeMat);
+    eye.position.set(0.6, 0.12, 0.5);
+    krakenBody.add(eye);
+    const krakenPupilMat = new THREE.MeshBasicMaterial({ color: "#0a0204", transparent: true, opacity: 0, fog: false });
+    const pupil = new THREE.Mesh(krakenEyeGeo, krakenPupilMat);
+    pupil.scale.set(0.3, 0.55, 0.3);
+    pupil.position.z = 0.22;
+    eye.add(pupil);
+    const krakenEyeGlowMat = new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: "#ffb347",
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const eyeGlow = new THREE.Sprite(krakenEyeGlowMat);
+    eyeGlow.scale.setScalar(2.2);
+    eyeGlow.position.z = 0.1;
+    eye.add(eyeGlow);
+
+    // a broad cold aura so the silhouette separates from the black water
+    const krakenAuraMat = new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: "#3a5cff",
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const aura = new THREE.Sprite(krakenAuraMat);
+    aura.scale.set(16, 6, 1);
+    aura.position.set(0.5, 0, -1);
+    krakenRoot.add(aura);
+
+    // arms: tapered tubes along +x from the head, bent per-vertex each frame
+    interface KrakenArm {
+      pivot: THREE.Group;
+      geo: THREE.BufferGeometry;
+      base: Float32Array;
+      len: number;
+      angle: number;
+      phase: number;
+      tentacle: boolean;
+    }
+    const krakenArms: KrakenArm[] = [];
+    const makeArm = (len: number, r0: number, angle: number, tentacle: boolean) => {
+      const geo = new THREE.CylinderGeometry(0.012, r0, len, 10, KRAKEN_ARM_SEGS);
+      geo.translate(0, len / 2, 0);
+      geo.rotateZ(-Math.PI / 2);
+      const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+      if (tentacle) {
+        // thin stalk swelling into a club near the tip
+        for (let i = 0; i < pos.count; i++) {
+          const f = pos.getX(i) / len;
+          const club = Math.exp(-Math.pow((f - 0.88) / 0.06, 2)) * 3.2;
+          const k = (f < 0.05 ? 1 : 0.55) + club;
+          pos.setY(i, pos.getY(i) * k);
+          pos.setZ(i, pos.getZ(i) * k);
+        }
+      }
+      const pivot = new THREE.Group();
+      pivot.position.set(0.95, 0, 0);
+      pivot.add(new THREE.Mesh(geo, krakenMat));
+      krakenBody.add(pivot);
+      krakenArms.push({
+        pivot,
+        geo,
+        base: pos.array.slice() as Float32Array,
+        len,
+        angle,
+        phase: Math.random() * Math.PI * 2,
+        tentacle,
+      });
+    };
+    for (let i = 0; i < 8; i++) {
+      makeArm(3.2 + Math.random() * 0.6, 0.16, (i / 8) * Math.PI * 2, false);
+    }
+    makeArm(7.5, 0.1, Math.PI * 0.35, true);
+    makeArm(7, 0.1, -Math.PI * 0.4, true);
+
+    // its own lighting: a cold key, a crimson rim and a dim fill
+    const krakenFill = new THREE.HemisphereLight("#3a6a8c", "#050108", 0.9);
+    krakenRoot.add(krakenFill);
+    const krakenLight = new THREE.PointLight("#9fdcff", 7, 30, 1);
+    krakenLight.position.set(1.5, 2.5, 4);
+    krakenRoot.add(krakenLight);
+    const krakenRim = new THREE.PointLight("#ff6a8a", 4, 24, 1);
+    krakenRim.position.set(-3, -1.5, 2);
+    krakenRoot.add(krakenRim);
+
+    krakenRoot.position.set(0, -2.6, -17);
+    krakenRoot.rotation.y = -0.35;
+    krakenRoot.scale.setScalar(2.2);
+    world.add(krakenRoot);
 
     // ---------------- the abyssal seafloor ----------------
     // it lives outside the scrolling world and only rises into view over the
-    // last stretch of the dive, so the leviathan ends up prowling just above
+    // last stretch of the dive, so the kraken ends up prowling just above
     // it; scene fog is off for it and distance is darkened by hand instead
     const floorHeight = (x: number, z: number) =>
       Math.sin(x * 0.18) * Math.cos(z * 0.22) * 1.1 +
@@ -2295,7 +2264,7 @@ export default function OceanScene() {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       scroll.progress = max > 0 ? window.scrollY / max : 0;
 
-      // the leviathan belongs to the testimonials + contact stretch of the
+      // the kraken belongs to the testimonials + contact stretch of the
       // page: start bringing it in as testimonials arrives so it's already
       // present by the time "Ready to Collaborate?" comes into view
       const zoneEl =
@@ -2383,34 +2352,41 @@ export default function OceanScene() {
           turtle.fades.forEach((f) => (f.material.opacity = f.base * turtleFactor));
         });
 
-        // jellyfish pulse their bell and trail wavy tentacles
+        // jellyfish pulse their bell and trail wavy tentacles; each
+        // contraction squeezes the bell narrow and nudges the body upward
         const jellyFactor = smoothstep(0.24, 0.36, progress);
+        jellyTentacleMat.opacity = 0.6 * jellyFactor;
+        jellyArmMat.opacity = 0.75 * jellyFactor;
         jellyList.forEach((jelly) => {
-          jelly.bell.scale.set(
-            1,
-            0.85 + Math.sin(elapsed * 1.5 + jelly.phase) * 0.15,
-            1
-          );
+          const beat = elapsed * 1.4 + jelly.phase;
+          // sharp contraction, slow relax
+          const squeeze = Math.pow(0.5 + 0.5 * Math.sin(beat), 3);
+          jelly.bell.scale.set(1 - squeeze * 0.18, 1 + squeeze * 0.22, 1 - squeeze * 0.18);
+          jelly.inner.scale.copy(jelly.bell.scale);
           jelly.group.position.y =
-            jelly.baseY + Math.sin(elapsed * 0.4 + jelly.phase) * 0.6;
+            jelly.baseY +
+            Math.sin(elapsed * 0.35 + jelly.phase) * 0.6 +
+            Math.sin(beat - 0.6) * 0.08;
           jelly.group.position.x =
             jelly.baseX + Math.sin(elapsed * 0.12 + jelly.phase) * 1.4;
-          jelly.tentacles.forEach((tent, ti) => {
-            const posAttrT = tent.line.geometry.getAttribute(
+          jelly.group.rotation.z = Math.sin(elapsed * 0.3 + jelly.phase) * 0.12;
+          const pinch = 1 - squeeze * 0.25;
+          jelly.strands.forEach((strand, si) => {
+            const posAttr = strand.line.geometry.getAttribute(
               "position"
             ) as THREE.BufferAttribute;
-            for (let s = 0; s < tent.segs; s++) {
-              const baseX = tent.base[s * 3];
-              const wave =
-                Math.sin(elapsed * 2 + s * 0.6 + ti + jelly.phase) *
-                0.06 *
-                (s / tent.segs);
-              (posAttrT.array as Float32Array)[s * 3] = baseX + wave;
+            const arr = posAttr.array as Float32Array;
+            for (let s = 0; s < strand.segs; s++) {
+              const f = s / (strand.segs - 1);
+              const w = elapsed * 1.8 - f * 4 + si * 0.7 + jelly.phase;
+              const amp = strand.amp * f;
+              arr[s * 3] = strand.rx * pinch + Math.sin(w) * amp;
+              arr[s * 3 + 1] = -0.02 - f * strand.len * (1 - squeeze * 0.08);
+              arr[s * 3 + 2] = strand.rz * pinch + Math.cos(w * 0.8) * amp;
             }
-            posAttrT.needsUpdate = true;
+            posAttr.needsUpdate = true;
           });
           jelly.fades.forEach((f) => (f.material.opacity = f.base * jellyFactor));
-          jellyTentacleMat.opacity = 0.45 * jellyFactor;
         });
 
         // rays glide slowly through the deep, banking gently
@@ -2489,63 +2465,64 @@ export default function OceanScene() {
           s.onFrame?.(elapsed + s.phase, visibility);
         });
 
-        // the leviathan surfaces specifically as the contact section arrives,
+        // the kraken surfaces specifically as the contact section arrives,
         // rather than at a fixed page-scroll percentage, so it reliably shows
         // up behind the contact heading regardless of overall page height
-        const leviathanFactor = smoothstep(0.15, 0.65, scroll.contactProgress);
-        leviathanRoot.visible = leviathanFactor > 0.01;
-        if (leviathanRoot.visible) {
-          const bodyPosAttr = leviathanGeo.getAttribute(
-            "position"
-          ) as THREE.BufferAttribute;
-          const bodyArr = bodyPosAttr.array as Float32Array;
-          for (let i = 0; i < bodyArr.length; i += 3) {
-            const x = leviathanBasePositions[i];
-            bodyArr[i + 1] = leviathanBasePositions[i + 1] + leviathanWave(x, elapsed);
-          }
-          bodyPosAttr.needsUpdate = true;
-          leviathanGeo.computeVertexNormals();
+        const krakenFactor = smoothstep(0.15, 0.65, scroll.contactProgress);
+        krakenRoot.visible = krakenFactor > 0.01;
+        if (krakenRoot.visible) {
+          // jet cycle: a quick squeeze, then a long relaxed glide
+          const cycle = (elapsed * 0.25) % 1;
+          const squeeze =
+            cycle < 0.12 ? smoothstep(0, 0.12, cycle) : 1 - smoothstep(0.12, 0.55, cycle);
+          mantle.scale.set(1, 1 - squeeze * 0.14, 1 - squeeze * 0.14);
+          const spread = 0.12 + (1 - squeeze) * 0.3;
 
-          // the dorsal fin rides the body wave, its free edge rippling
-          const finAttr = finGeo.getAttribute("position") as THREE.BufferAttribute;
+          krakenArms.forEach((arm) => {
+            const s = arm.tentacle ? spread * 0.45 : spread;
+            arm.pivot.rotation.set(0, Math.sin(arm.angle) * s, Math.cos(arm.angle) * s);
+            const attr = arm.geo.getAttribute("position") as THREE.BufferAttribute;
+            const arr = attr.array as Float32Array;
+            const amp = arm.tentacle ? 1.1 : 0.7;
+            for (let i = 0; i < arr.length; i += 3) {
+              const f = Math.max(arm.base[i] / arm.len, 0);
+              const reach = Math.pow(f, 1.6) * amp;
+              arr[i + 1] = arm.base[i + 1] + Math.sin(elapsed * 1.4 - f * 5 + arm.phase) * reach;
+              arr[i + 2] = arm.base[i + 2] + Math.cos(elapsed * 1.1 - f * 4 + arm.phase) * reach * 0.8;
+            }
+            attr.needsUpdate = true;
+            arm.geo.computeVertexNormals();
+          });
+
+          const finAttr = krakenFinGeo.getAttribute("position") as THREE.BufferAttribute;
           const finArr = finAttr.array as Float32Array;
           for (let i = 0; i < finArr.length; i += 3) {
-            const x = finBasePositions[i];
-            const isTop = (i / 3) % 2 === 1;
-            finArr[i + 1] =
-              finBasePositions[i + 1] +
-              leviathanWave(x, elapsed) +
-              (isTop ? Math.sin(elapsed * 3.2 - x * 2.4) * 0.05 : 0);
+            finArr[i + 1] = krakenFinBase[i + 1] + Math.sin(elapsed * 2.2) * 0.35 * Math.abs(krakenFinBase[i + 2]);
           }
           finAttr.needsUpdate = true;
 
-          leviathanDecor.forEach(({ mesh, baseX, baseY }) => {
-            mesh.position.y = baseY + leviathanWave(baseX, elapsed);
-          });
+          // slow prowl across the abyss, with a lurch on every jet
+          krakenRoot.position.x = Math.sin(elapsed * 0.1) * 5.5 - squeeze * 0.4;
+          krakenRoot.position.y = -2.6 + Math.sin(elapsed * 0.2) * 0.35;
+          krakenRoot.rotation.z = Math.sin(elapsed * 0.17) * 0.08;
+          pupil.position.x = mouse.x * 0.06;
+          pupil.position.y = -mouse.y * 0.06;
 
-          leviathanRoot.position.x = Math.sin(elapsed * 0.1) * 5.5;
-          leviathanRoot.position.y = -2.6 + Math.sin(elapsed * 0.2) * 0.35;
-
-          // photophores breathe slowly; paddles flicker faster
-          const pulse = 0.75 + Math.sin(elapsed * 1.6) * 0.25;
-          const flicker = 0.7 + Math.sin(elapsed * 5) * 0.2 + Math.sin(elapsed * 13) * 0.1;
-          leviathanMat.opacity = 0.98 * leviathanFactor;
-          leviathanMat.emissiveIntensity = 0.5 + 0.9 * pulse;
-          leviathanGlowMat.opacity = 0.32 * pulse * leviathanFactor;
-          leviathanLight.intensity = 7 * leviathanFactor;
-          leviathanRim.intensity = 3.5 * leviathanFactor;
-          finMat.opacity = 0.85 * leviathanFactor;
-          eyeshineMat.opacity = 0.8 * flicker * leviathanFactor;
-          levBrowMat.opacity = leviathanFactor;
-          levIrisMat.opacity = 0.95 * leviathanFactor;
-          levPupilMat.opacity = leviathanFactor;
-          levGlintMat.opacity = 0.9 * leviathanFactor;
-          levMouthMat.opacity = 0.95 * leviathanFactor;
-          levToothMat.opacity = 0.9 * leviathanFactor;
+          const pulse = 0.7 + Math.sin(elapsed * 1.6) * 0.3;
+          krakenMat.opacity = krakenFactor;
+          krakenFinMat.opacity = 0.9 * krakenFactor;
+          krakenPhotoMat.opacity = pulse * krakenFactor;
+          krakenEyeMat.opacity = krakenFactor;
+          krakenPupilMat.opacity = krakenFactor;
+          krakenEyeGlowMat.opacity = (0.6 + squeeze * 0.4) * krakenFactor;
+          krakenAuraMat.opacity = 0.18 * pulse * krakenFactor;
+          krakenLight.intensity = 7 * krakenFactor;
+          krakenRim.intensity = 4 * krakenFactor;
+          krakenFill.intensity = 0.9 * krakenFactor;
         }
 
         // the seafloor rises into view over the last stretch of the dive
-        // and follows the world's sway so the leviathan stays above it
+        // and follows the world's sway so the kraken stays above it
         const floorRise = smoothstep(0.72, 0.97, progress);
         floorGroup.visible = floorRise > 0.01;
         if (floorGroup.visible) {
@@ -2634,10 +2611,12 @@ export default function OceanScene() {
         turtle.fades.forEach((f) => f.material.dispose());
       });
       jellyBellGeo.dispose();
+      jellyInnerGeo.dispose();
       jellyTentacleMat.dispose();
+      jellyArmMat.dispose();
       jellyList.forEach((jelly) => {
         jelly.fades.forEach((f) => f.material.dispose());
-        jelly.tentacles.forEach((t) => t.line.geometry.dispose());
+        jelly.strands.forEach((t) => t.line.geometry.dispose());
       });
       rayFishGeo.dispose();
       rayFishList.forEach((ray) => {
@@ -2652,8 +2631,9 @@ export default function OceanScene() {
         octo.tentacles.forEach((t) => t.line.geometry.dispose());
       });
       disposables.forEach((d) => d.dispose());
-      leviathanGeo.dispose();
-      leviathanMat.dispose();
+      [krakenMat, krakenFinMat, krakenPhotoMat, krakenEyeMat, krakenPupilMat, krakenEyeGlowMat, krakenAuraMat].forEach((m) => m.dispose());
+      [krakenMantleGeo, krakenHeadGeo, krakenFinGeo, krakenPhotoGeo, krakenEyeGeo].forEach((g) => g.dispose());
+      krakenArms.forEach((arm) => arm.geo.dispose());
       glowTexture.dispose();
       moteGeo.dispose();
       moteMat.dispose();

@@ -2,7 +2,6 @@
 import { LuDownload, LuMenu, LuX } from "react-icons/lu";
 import LinkButton from "../LinkButton";
 import Logo from "./Logo";
-import Link from "next/link";
 import MobileNav from "./MobileNav";
 import { useEffect, useState } from "react";
 
@@ -11,6 +10,7 @@ export const navLinks = [
     {url:"#resume", label:"Resume"},
     {url:"#projects", label:"Projects"},
     {url:"#skills", label:"Skills"},
+    {url:"#play", label:"Play"},
     {url:"#contact", label:"Contact"},
 ]
 
@@ -35,7 +35,7 @@ export default function Navbar() {
                 <ul className="hidden lg:flex gap-9">
                     {navLinks.map((link) => (
                         <li key={link.url}>
-                            <Link className="text-foam/80 hover:text-teal font-medium transition-colors duration-300" href={link.url}>{link.label}</Link>
+                            <a className="text-foam/80 hover:text-teal font-medium transition-colors duration-300" href={link.url}>{link.label}</a>
                         </li>
                     ))}
                 </ul>
