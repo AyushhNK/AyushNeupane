@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Header from "../general/Header";
 
-const services = [
+export const services = [
     {
         name: "Backend development",
         icon: "/images/s4.png",

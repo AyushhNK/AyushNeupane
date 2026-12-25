@@ -2,7 +2,7 @@ import { DiPython } from "react-icons/di";
 import Header from "../general/Header";
 import { SiApachekafka, SiDjango, SiExpress, SiReact } from "react-icons/si";
 
-const skills = [
+export const skills = [
     { name: "Django", icon: <SiDjango/>, skillLevel: 90 },
     { name: "Express.js", icon: <SiExpress/>, skillLevel: 90 },
     { name: "Python", icon: <DiPython/>, skillLevel: 85 },

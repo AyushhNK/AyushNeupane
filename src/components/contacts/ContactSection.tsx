@@ -2,7 +2,7 @@ import Link from "next/link"
 import { FaEnvelope, FaMapMarkerAlt, FaPhone } from "react-icons/fa"
 import { LuSend } from "react-icons/lu"
 
-const contactInfo=[
+export const contactInfo=[
     {
         icon:<FaEnvelope className="w-5 h-5"/>,
         title:"Email",

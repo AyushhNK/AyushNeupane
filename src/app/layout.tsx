@@ -7,6 +7,7 @@ import ScrollToTop from "@/components/general/ScrollToTop";
 import CursorBubbles from "@/components/general/CursorBubbles";
 import DepthGauge from "@/components/general/DepthGauge";
 import OceanScene from "@/components/three/OceanScene";
+import Terminal from "@/components/terminal/Terminal";
 
 const plex = IBM_Plex_Sans({
   variable: "--font-body",
@@ -43,6 +44,7 @@ export default function RootLayout({
         {children}
         <Footer />
         <ScrollToTop/>
+        <Terminal />
       </body>
     </html>
   );

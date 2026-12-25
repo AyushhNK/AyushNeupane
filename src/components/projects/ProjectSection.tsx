@@ -1,7 +1,7 @@
 import Header from "../general/Header";
 import ProjectCard from "./projectCard";
 
-const projects = [
+export const projects = [
     {
         title: "Service Provider Platform",
         description: "Connects service providers with customers, with service listings, bookings and payments.",

@@ -172,7 +172,7 @@ export default function GameSection() {
         const keyMap: Record<string, string> = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "d", s: "d" };
         const onKey = (e: KeyboardEvent) => {
             const k = keyMap[e.key];
-            if (!k) return;
+            if (!k || (e.type === "keydown" && (e.target as HTMLElement).matches?.("input, textarea"))) return;
             e.preventDefault();
             if (e.type === "keydown") keys.add(k); else keys.delete(k);
         };
